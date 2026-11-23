@@ -6,7 +6,7 @@ import org.freedesktop.gstreamer.*;
 public class VideoPipeline {
 
    private final Pipeline pipeline;
-   private Element jitterBuffer;
+   private final Element jitterBuffer;
    private final Element source;
    private final Element convert;
    private final Element sink;
