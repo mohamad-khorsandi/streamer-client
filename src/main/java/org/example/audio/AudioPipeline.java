@@ -1,12 +1,7 @@
 package org.example.audio;
 
 import org.example.PadBlocker;
-import org.example.video.VideoCodec;
 import org.freedesktop.gstreamer.*;
-
-import java.io.Closeable;
-import java.io.Serializable;
-import java.util.*;
 
 class AudioPipeline {
     private final Pipeline pipeline;
@@ -134,13 +129,6 @@ class AudioPipeline {
                 throw new IllegalStateException("Failed to link decoder to convert");
             }
 
-            if (!jitterBuffer.link(decoderBin)) {
-                throw new IllegalStateException("Failed to link jitter buffer to decoder");
-            }
-
-            if (!decoderBin.link(convert)) {
-                throw new IllegalStateException("Failed to link decoder to convert");
-            }
             // 9. Synchronize new decoder
             boolean synced = decoderBin.syncStateWithParent();
 
@@ -209,7 +197,11 @@ class AudioPipeline {
             );
         }
 
-        source.set("caps", caps);
+        try {
+            source.set("caps", caps);
+        } finally {
+            caps.dispose();
+        }
     }
 
     private void printState() {
