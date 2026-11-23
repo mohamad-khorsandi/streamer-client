@@ -97,6 +97,11 @@ class AudioPipeline {
                 throw new IllegalStateException("Pipeline failed to reach PAUSED");
             }
 
+            // Reset the jitter buffer's cached RTP payload mapping (for example
+            // OPUS PT 97) before it receives the new stream's caps and PT.
+            jitterBuffer.setState(State.READY);
+            jitterBuffer.getState(ClockTime.fromMillis(1000));
+
             // Unlink old decoder
             jitterBuffer.unlink(decoderBin);
             decoderBin.unlink(convert);
@@ -122,6 +127,10 @@ class AudioPipeline {
 
             if (!decoderBin.link(convert)) {
                 throw new IllegalStateException("Failed to link decoder to convert");
+            }
+
+            if (!jitterBuffer.syncStateWithParent()) {
+                throw new IllegalStateException("Failed to synchronize jitter buffer state");
             }
 
             // Synchronize new decoder
