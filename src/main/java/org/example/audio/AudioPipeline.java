@@ -1,6 +1,5 @@
 package org.example.audio;
 
-import org.example.PadBlocker;
 import org.freedesktop.gstreamer.*;
 
 class AudioPipeline {
@@ -31,6 +30,7 @@ class AudioPipeline {
         );
 
         source.set("caps", caps);
+        caps.dispose();
 
         jitterBuffer = ElementFactory.make("rtpjitterbuffer", "jitter-buffer");
         jitterBuffer.set("latency", 100);
@@ -81,15 +81,10 @@ class AudioPipeline {
             return;
         }
 
-        Pad pad = jitterBuffer.getStaticPad("src");
-        Pad.PROBE probe = null;
-
         try {
-
-            // 1. Block incoming data
-            probe = PadBlocker.block(pad);
-
-            // 2. Pause pipeline
+            // The sender blocks its RTP output before calling this RPC, so there
+            // may be no buffer to trigger a downstream blocking probe here.
+            // Pause the receiver directly instead of waiting for another buffer.
             StateChangeReturn result = pipeline.setState(State.PAUSED);
 
             System.out.println("Pause result: " + result);
@@ -102,25 +97,25 @@ class AudioPipeline {
                 throw new IllegalStateException("Pipeline failed to reach PAUSED");
             }
 
-            // 3. Unlink old decoder
+            // Unlink old decoder
             jitterBuffer.unlink(decoderBin);
             decoderBin.unlink(convert);
 
-            // 4. Stop old decoder
+            // Stop old decoder
             decoderBin.setState(State.NULL);
             decoderBin.getState(ClockTime.fromMillis(1000));
 
-            // 5. Remove old decoder
+            // Remove old decoder
             pipeline.remove(decoderBin);
 
-            // 6. Update RTP caps
+            // Update RTP caps
             setAudioCaps(newCodec);
 
-            // 7. Add new decoder
+            // Add new decoder
             decoderBin = newCodec.bin;
             pipeline.add(decoderBin);
 
-            // 8. Link new decoder
+            // Link new decoder
             if (!jitterBuffer.link(decoderBin)) {
                 throw new IllegalStateException("Failed to link jitter buffer to decoder");
             }
@@ -129,7 +124,7 @@ class AudioPipeline {
                 throw new IllegalStateException("Failed to link decoder to convert");
             }
 
-            // 9. Synchronize new decoder
+            // Synchronize new decoder
             boolean synced = decoderBin.syncStateWithParent();
 
             System.out.println("Decoder synced: " + synced);
@@ -138,11 +133,8 @@ class AudioPipeline {
                 throw new IllegalStateException("Failed to synchronize decoder state");
             }
 
-            // 10. Unblock pad
-            PadBlocker.unblock(pad, probe);
-            probe = null;
-
-            // 11. Resume pipeline
+            // Resume pipeline. The sender resumes its output after this RPC
+            // returns and its local encoder has changed.
             result = pipeline.setState(State.PLAYING);
 
             System.out.println("Playing result: " + result);
@@ -155,7 +147,7 @@ class AudioPipeline {
                 throw new IllegalStateException("Pipeline failed to reach PLAYING");
             }
 
-            // 12. Update current codec
+            // Update current codec
             codec = newCodec;
 
             System.out.println("Audio codec changed successfully to " + codec);
@@ -164,13 +156,6 @@ class AudioPipeline {
 
             throw new RuntimeException("Failed to change audio codec", e);
 
-        } finally {
-
-            if (probe != null) {
-                PadBlocker.unblock(pad, probe);
-            }
-
-            pad.dispose();
         }
     }
 
