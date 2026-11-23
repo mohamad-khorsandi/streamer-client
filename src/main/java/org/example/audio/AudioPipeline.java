@@ -139,13 +139,13 @@ class AudioPipeline {
 
             System.out.println("Playing result: " + result);
 
-            currentState = pipeline.getState(ClockTime.fromMillis(3000));
-
-            System.out.println("Playing state: " + currentState);
-
-            if (currentState != State.PLAYING) {
-                throw new IllegalStateException("Pipeline failed to reach PLAYING");
+            if (result == StateChangeReturn.FAILURE) {
+                throw new IllegalStateException("Pipeline rejected the PLAYING state");
             }
+
+            // This is a live UDP source. While the sender is blocked waiting for
+            // this RPC, the pipeline can remain PAUSED until the first new packet
+            // arrives. ASYNC is therefore a successful state transition here.
 
             // Update current codec
             codec = newCodec;
