@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+option java_package = "org.example.grpc";
+option java_outer_classname = "VideoProto";
+
+service VideoStreamingCtrl {
+  rpc ChangeVideoCodec (ChangeVideoCodecRequest) returns (ChangeVideoCodecResponse);
+}
+
+message ChangeVideoCodecRequest {
+  string codec = 1;
+}
+
+message ChangeVideoCodecResponse {
+}
+
+
