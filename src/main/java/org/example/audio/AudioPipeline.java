@@ -3,6 +3,9 @@ package org.example.audio;
 import org.freedesktop.gstreamer.*;
 
 class AudioPipeline {
+    private static final int DEFAULT_JITTER_BUFFER_LATENCY_MS = 100;
+    private static final int MAX_JITTER_BUFFER_LATENCY_MS = 5000;
+
     private final Pipeline pipeline;
     private final Element source;
     private final Element jitterBuffer;
@@ -33,7 +36,7 @@ class AudioPipeline {
         caps.dispose();
 
         jitterBuffer = ElementFactory.make("rtpjitterbuffer", "jitter-buffer");
-        jitterBuffer.set("latency", 100);
+        jitterBuffer.set("latency", DEFAULT_JITTER_BUFFER_LATENCY_MS);
 
         convert = ElementFactory.make("audioconvert", "convert");
 
@@ -72,6 +75,30 @@ class AudioPipeline {
     public void stop() {
         pipeline.stop();
         pipeline.dispose();
+    }
+
+    public boolean setJitterBufferLatency(int latencyMs) {
+        if (latencyMs < 0 || latencyMs > MAX_JITTER_BUFFER_LATENCY_MS) {
+            return false;
+        }
+        jitterBuffer.set("latency", latencyMs);
+        return true;
+    }
+
+    public int getJitterBufferLatency() {
+        return ((Number) jitterBuffer.get("latency")).intValue();
+    }
+
+    public void printJitterBufferStatus() {
+        System.out.println("Audio jitter buffer:");
+        System.out.println("  latency: " + jitterBuffer.get("latency") + " ms");
+        System.out.println("  state: " + jitterBuffer.getState());
+        try {
+            Object stats = jitterBuffer.get("stats");
+            System.out.println("  RTP stats: " + (stats == null ? "unavailable" : stats));
+        } catch (RuntimeException e) {
+            System.out.println("  RTP stats unavailable: " + e.getMessage());
+        }
     }
 
     public void changeCodec(AudioCodec newCodec) {

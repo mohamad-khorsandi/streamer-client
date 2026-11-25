@@ -1,8 +1,6 @@
 package org.example.video;
 
 
-import io.grpc.Server;
-import io.grpc.ServerBuilder;
 import org.freedesktop.gstreamer.Gst;
 
 class VideoReceiver {
@@ -12,6 +10,7 @@ class VideoReceiver {
         NetworkLayer.startGrpcServer();
         pipeline = new VideoPipeline();
         pipeline.start();
+        InterfaceLayer.videoMenu(pipeline);
     }
 
 

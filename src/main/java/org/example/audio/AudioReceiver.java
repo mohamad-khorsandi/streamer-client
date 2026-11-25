@@ -1,9 +1,6 @@
 package org.example.audio;
 
-import org.freedesktop.gstreamer.Element;
-import org.freedesktop.gstreamer.ElementFactory;
 import org.freedesktop.gstreamer.Gst;
-import org.freedesktop.gstreamer.Pipeline;
 
 
 import static org.example.audio.NetworkLayer.startGrpcServer;
@@ -16,5 +13,6 @@ public class AudioReceiver {
         startGrpcServer();
         pipeline = new AudioPipeline();
         pipeline.start();
+        InterfaceLayer.audioMenu(pipeline);
     }
 }

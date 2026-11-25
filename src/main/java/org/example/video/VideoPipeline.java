@@ -4,6 +4,8 @@ import org.example.PadBlocker;
 import org.freedesktop.gstreamer.*;
 
 public class VideoPipeline {
+   private static final int DEFAULT_JITTER_BUFFER_LATENCY_MS = 100;
+   private static final int MAX_JITTER_BUFFER_LATENCY_MS = 5000;
 
    private final Pipeline pipeline;
    private final Element jitterBuffer;
@@ -24,7 +26,7 @@ public class VideoPipeline {
       caps.dispose();
 
       jitterBuffer = ElementFactory.make("rtpjitterbuffer", "jitter-buffer");
-      jitterBuffer.set("latency", 100);
+      jitterBuffer.set("latency", DEFAULT_JITTER_BUFFER_LATENCY_MS);
 
       convert = ElementFactory.make("videoconvert", "convert");
       sink = ElementFactory.make("autovideosink", "sink");
@@ -49,6 +51,29 @@ public class VideoPipeline {
 
    public void start() {
       pipeline.play();
+   }
+
+   public boolean setJitterBufferLatency(int latencyMs) {
+      if (latencyMs < 0 || latencyMs > MAX_JITTER_BUFFER_LATENCY_MS)
+         return false;
+      jitterBuffer.set("latency", latencyMs);
+      return true;
+   }
+
+   public int getJitterBufferLatency() {
+      return ((Number) jitterBuffer.get("latency")).intValue();
+   }
+
+   public void printJitterBufferStatus() {
+      System.out.println("Video jitter buffer:");
+      System.out.println("  latency: " + jitterBuffer.get("latency") + " ms");
+      System.out.println("  state: " + jitterBuffer.getState());
+      try {
+         Object stats = jitterBuffer.get("stats");
+         System.out.println("  RTP stats: " + (stats == null ? "unavailable" : stats));
+      } catch (RuntimeException e) {
+         System.out.println("  RTP stats unavailable: " + e.getMessage());
+      }
    }
 
    public void changeCodec(VideoCodec newCodec) {
